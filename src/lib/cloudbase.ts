@@ -10,6 +10,11 @@ export type CloudbaseUserSnapshot = {
   uid: string | null;
 };
 
+export type CloudbaseVerificationInfo = {
+  verification_id: string;
+  is_user: boolean;
+};
+
 export type UploadedPetAvatar = {
   path: string;
   publicUrl: string;
@@ -50,7 +55,7 @@ export function getAvatarBucket() {
   return getEnv().avatarBucket;
 }
 
-export async function ensureCloudbaseAnonymousSession() {
+async function ensureCloudbaseReadSessionInternal() {
   if (getCloudbaseApp().auth.currentUser != null) {
     return;
   }
@@ -68,25 +73,46 @@ export async function ensureCloudbaseAnonymousSession() {
   await anonymousSignInPromise;
 }
 
+export async function ensureCloudbaseAnonymousSession() {
+  await ensureCloudbaseReadSessionInternal();
+}
+
+export async function ensureCloudbaseReadSession() {
+  await ensureCloudbaseReadSessionInternal();
+}
+
 export async function getCurrentCloudbaseUserUid() {
   const user = await getCloudbaseApp().auth.getCurrentUser();
 
   return user?.uid ?? null;
 }
 
-export async function requestPhoneVerification(phoneNumber: string) {
-  return getCloudbaseApp().auth.getVerification({
+export async function requestPhoneVerification(
+  phoneNumber: string,
+): Promise<CloudbaseVerificationInfo> {
+  const verificationInfo = await getCloudbaseApp().auth.getVerification({
     phone_number: phoneNumber,
-  } as never);
+  });
+
+  if (verificationInfo.verification_id == null) {
+    throw new Error("CloudBase 未返回验证码验证信息。");
+  }
+
+  return {
+    verification_id: verificationInfo.verification_id,
+    is_user: verificationInfo.is_user ?? false,
+  };
 }
 
 export async function signInWithPhoneCode(
   phoneNumber: string,
   verificationCode: string,
+  verificationInfo: CloudbaseVerificationInfo,
 ) {
   return getCloudbaseApp().auth.signInWithSms({
     phoneNum: phoneNumber,
     verificationCode,
+    verificationInfo,
   });
 }
 
@@ -94,22 +120,12 @@ export async function signOutCloudbaseUser() {
   await getCloudbaseApp().auth.signOut();
 }
 
-export async function ensureCloudbaseReadSession() {
-  if (getCloudbaseApp().auth.currentUser != null) {
-    return;
-  }
-
-  await getCloudbaseApp()
-    .auth({ persistence: "local" })
-    .signInAnonymously({});
-}
-
 function getStorage() {
   return getCloudbaseApp().storage.from(getAvatarBucket());
 }
 
 export async function uploadPetAvatar(file: File): Promise<UploadedPetAvatar> {
-  await ensureCloudbaseAnonymousSession();
+  await ensureCloudbaseReadSessionInternal();
 
   const path = buildAvatarPath(file.name);
   const uploadResult = await getStorage().upload(path, file);
@@ -135,7 +151,7 @@ export async function uploadPetAvatar(file: File): Promise<UploadedPetAvatar> {
 }
 
 export async function removePetAvatar(path: string) {
-  await ensureCloudbaseAnonymousSession();
+  await ensureCloudbaseReadSessionInternal();
 
   const result = await getStorage().remove([path]);
 
