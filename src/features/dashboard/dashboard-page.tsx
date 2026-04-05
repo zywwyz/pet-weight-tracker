@@ -4,6 +4,8 @@ import { Button } from "../../components/ui/button";
 import { StateMessage } from "../../components/ui/state-message";
 import { buildOverallTrendRows, summarizePetWeights } from "../../lib/chart";
 import type { Pet, WeightRecord } from "../../types";
+import { AdminAuthPanel } from "../auth/components/admin-auth-panel";
+import { useAdminAuth } from "../auth/use-admin-auth";
 import { PetFormDialog } from "../pets/components/pet-form-dialog";
 import { PetDetailPanel } from "../records/components/pet-detail-panel";
 import { RecordForm } from "../records/components/record-form";
@@ -30,6 +32,7 @@ export function DashboardPage({
   records: initialRecords,
   isLoading: initialIsLoading,
 }: DashboardPageProps) {
+  const auth = useAdminAuth();
   const { createPet, createRecord, errorMessage, isLoading, pets, records, updatePet } =
     useDashboardData({
       client: dataClient,
@@ -114,6 +117,29 @@ export function DashboardPage({
         selectedPetName={selectedPet?.name ?? null}
       />
 
+      {auth.authState.isLoading ? (
+        <StateMessage
+          description="正在同步当前设备上的管理员登录状态。"
+          title="正在确认管理员权限"
+          tone="loading"
+        />
+      ) : (
+        <AdminAuthPanel
+          authState={auth.authState}
+          onRequestCode={auth.requestCode}
+          onSignIn={auth.signIn}
+          onSignOut={auth.signOut}
+        />
+      )}
+
+      {!auth.authState.isLoading && !auth.authState.isAdmin ? (
+        <StateMessage
+          description="家人可以查看全部记录，只有管理员登录后才能新增或修改数据。"
+          title="当前为只读模式"
+          tone="default"
+        />
+      ) : null}
+
       {isLoading ? (
         <StateMessage
           description="正在整理看板摘要和最新的宠物信息。"
@@ -130,51 +156,62 @@ export function DashboardPage({
       ) : null}
 
       {!isLoading && errorMessage == null && pets.length === 0 ? (
-        <EmptyState isPetDialogOpen={isPetDialogOpen} onAddPet={openCreatePetDialog} />
+        auth.authState.isLoading ? null : auth.authState.isAdmin ? (
+          <EmptyState isPetDialogOpen={isPetDialogOpen} onAddPet={openCreatePetDialog} />
+        ) : (
+          <StateMessage
+            description="等管理员登录后添加第一只宠物，这里就会开始展示家庭共享的体重记录。"
+            title="还没有宠物资料"
+          />
+        )
       ) : null}
 
       {!isLoading && pets.length > 0 ? (
         <>
-          <section className="dashboard-control-row" aria-label="宠物操作">
-            <StateMessage
-              action={
-                <div className="dashboard-control-row__actions">
-                  <Button onClick={openCreatePetDialog} tone="primary">
-                    添加宠物
-                  </Button>
-                  <Button onClick={openEditPetDialog} tone="secondary">
-                    编辑当前宠物
-                  </Button>
-                </div>
-              }
-              description={
-                selectedPet == null
-                  ? "你可以继续添加宠物，或者先选择一只宠物查看详情。"
-                  : `可以继续添加宠物，或者更新 ${selectedPet.name} 的资料。`
-              }
-              title="管理宠物资料"
-            />
-          </section>
+          {auth.authState.isAdmin ? (
+            <section className="dashboard-control-row" aria-label="宠物操作">
+              <StateMessage
+                action={
+                  <div className="dashboard-control-row__actions">
+                    <Button onClick={openCreatePetDialog} tone="primary">
+                      添加宠物
+                    </Button>
+                    <Button onClick={openEditPetDialog} tone="secondary">
+                      编辑当前宠物
+                    </Button>
+                  </div>
+                }
+                description={
+                  selectedPet == null
+                    ? "你可以继续添加宠物，或者先选择一只宠物查看详情。"
+                    : `可以继续添加宠物，或者更新 ${selectedPet.name} 的资料。`
+                }
+                title="管理宠物资料"
+              />
+            </section>
+          ) : null}
 
           <section className="dashboard-workspace" aria-label="看板工作区">
             <div className="dashboard-workspace__primary">
               <OverallTrendChart pets={pets} rows={overallTrendRows} />
             </div>
-            <div className="dashboard-workspace__secondary">
-              <RecordForm
-                initialPetId={selectedPetId}
-                onSubmit={async ({ note = "", petId, recordedOn, weight }) => {
-                  setSelectedPetId(petId);
-                  await createRecord({
-                    note,
-                    petId,
-                    recordedOn,
-                    weight,
-                  });
-                }}
-                pets={pets}
-              />
-            </div>
+            {auth.authState.isAdmin ? (
+              <div className="dashboard-workspace__secondary">
+                <RecordForm
+                  initialPetId={selectedPetId}
+                  onSubmit={async ({ note = "", petId, recordedOn, weight }) => {
+                    setSelectedPetId(petId);
+                    await createRecord({
+                      note,
+                      petId,
+                      recordedOn,
+                      weight,
+                    });
+                  }}
+                  pets={pets}
+                />
+              </div>
+            ) : null}
           </section>
 
           <section className="dashboard-pets-section" aria-label="宠物摘要区域">
@@ -200,32 +237,34 @@ export function DashboardPage({
         </>
       ) : null}
 
-      <PetFormDialog
-        initialPet={editingPet}
-        isOpen={isPetDialogOpen}
-        onOpenChange={handlePetDialogOpenChange}
-        onSubmit={async ({ avatarFile, name }) => {
-          if (editingPet != null) {
-            const updatedPet = await updatePet({
+      {auth.authState.isAdmin ? (
+        <PetFormDialog
+          initialPet={editingPet}
+          isOpen={isPetDialogOpen}
+          onOpenChange={handlePetDialogOpenChange}
+          onSubmit={async ({ avatarFile, name }) => {
+            if (editingPet != null) {
+              const updatedPet = await updatePet({
+                avatarFile,
+                currentPhotoUrl: editingPet.photoUrl,
+                id: editingPet.id,
+                name,
+              });
+
+              setSelectedPetId(updatedPet.id);
+
+              return;
+            }
+
+            const createdPet = await createPet({
               avatarFile,
-              currentPhotoUrl: editingPet.photoUrl,
-              id: editingPet.id,
               name,
             });
 
-            setSelectedPetId(updatedPet.id);
-
-            return;
-          }
-
-          const createdPet = await createPet({
-            avatarFile,
-            name,
-          });
-
-          setSelectedPetId(createdPet.id);
-        }}
-      />
+            setSelectedPetId(createdPet.id);
+          }}
+        />
+      ) : null}
     </main>
   );
 }
