@@ -9,6 +9,7 @@ type DialogProps = PropsWithChildren<{
   onClose: () => void;
   title: string;
   footer?: ReactNode;
+  footerClassName?: string;
   isDismissDisabled?: boolean;
 }>;
 
@@ -16,6 +17,7 @@ export function Dialog({
   children,
   description,
   footer,
+  footerClassName,
   isOpen,
   isDismissDisabled = false,
   onClose,
@@ -74,55 +76,36 @@ export function Dialog({
         }
       }}
       role="dialog"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 10,
-        display: "grid",
-        placeItems: "center",
-        padding: "1.5rem",
-        backgroundColor: "rgba(28, 36, 48, 0.32)",
-      }}
     >
-      <Card
-        className="ui-dialog__panel"
-        onClick={(event) => event.stopPropagation()}
-        style={{
-          width: "min(100%, 36rem)",
-          padding: "1.5rem",
-          display: "grid",
-          gap: "1rem",
-        }}
-      >
+      <Card className="ui-dialog__panel" onClick={(event) => event.stopPropagation()}>
         <div
           className="ui-dialog__header"
-          style={{ display: "flex", justifyContent: "space-between", gap: "1rem" }}
         >
-          <div>
-            <h2 id={titleId} style={{ margin: 0 }}>
+          <div className="ui-dialog__title-group">
+            <h2 className="ui-dialog__title" id={titleId}>
               {title}
             </h2>
             {description ? (
-              <p id={descriptionId} style={{ margin: "0.35rem 0 0", color: "#52606b" }}>
+              <p className="ui-dialog__description" id={descriptionId}>
                 {description}
               </p>
             ) : null}
           </div>
           <button
-            aria-label="Close dialog"
+            aria-label="关闭对话框"
             className="ui-button ui-button--ghost"
             disabled={isDismissDisabled}
             onClick={onClose}
             ref={closeButtonRef}
             type="button"
           >
-            Close
+            关闭
           </button>
         </div>
 
         <div className="ui-dialog__body">{children}</div>
 
-        {footer ? <div className="ui-dialog__footer">{footer}</div> : null}
+        {footer ? <div className={footerClassName ?? "ui-dialog__footer"}>{footer}</div> : null}
       </Card>
     </div>
   );

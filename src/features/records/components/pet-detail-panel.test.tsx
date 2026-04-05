@@ -5,6 +5,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixturePets, fixtureWeightRecords } from "../../../test/fixtures";
 import { DashboardPage } from "../../dashboard/dashboard-page";
 
+vi.mock("../../auth/use-admin-auth", () => ({
+  useAdminAuth: () => ({
+    authState: {
+      currentUid: "admin-uid-123",
+      isAdmin: true,
+      isLoading: false,
+      status: "admin",
+    },
+    requestCode: async () => undefined,
+    signIn: async () => undefined,
+    signOut: async () => undefined,
+  }),
+}));
+
 class ResizeObserverMock {
   observe() {}
 

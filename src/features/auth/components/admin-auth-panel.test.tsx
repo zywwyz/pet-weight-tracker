@@ -21,6 +21,8 @@ describe("AdminAuthPanel", () => {
     );
 
     expect(screen.getByRole("heading", { name: "管理员登录" })).toBeInTheDocument();
+    expect(screen.getByLabelText("手机号")).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText("短信验证码")).toHaveAttribute("type", "text");
   });
 
   it("shows the logged-in admin state", () => {

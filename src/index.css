@@ -58,6 +58,52 @@ select {
   font: inherit;
 }
 
+.admin-auth-panel .ui-input,
+.admin-auth-panel .ui-textarea,
+.record-form .ui-input,
+.record-form .ui-textarea,
+.pet-form-dialog__form .ui-input,
+.pet-form-dialog__form .ui-textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid rgba(33, 48, 51, 0.14);
+  border-radius: 18px;
+  padding: 0.9rem 1rem;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--text-strong);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background-color 140ms ease;
+}
+
+.admin-auth-panel .ui-input::placeholder,
+.admin-auth-panel .ui-textarea::placeholder,
+.record-form .ui-input::placeholder,
+.record-form .ui-textarea::placeholder,
+.pet-form-dialog__form .ui-input::placeholder,
+.pet-form-dialog__form .ui-textarea::placeholder {
+  color: rgba(89, 112, 115, 0.82);
+}
+
+.admin-auth-panel .ui-input:focus,
+.admin-auth-panel .ui-textarea:focus,
+.record-form .ui-input:focus,
+.record-form .ui-textarea:focus,
+.pet-form-dialog__form .ui-input:focus,
+.pet-form-dialog__form .ui-textarea:focus {
+  outline: none;
+  border-color: rgba(31, 106, 94, 0.42);
+  box-shadow: 0 0 0 4px rgba(31, 106, 94, 0.12);
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.admin-auth-panel .ui-textarea,
+.record-form .ui-textarea,
+.pet-form-dialog__form .ui-textarea {
+  resize: vertical;
+}
+
 .dashboard-page {
   min-height: 100vh;
   width: min(1180px, 100%);
@@ -112,6 +158,58 @@ select {
 .ui-button--ghost {
   background: transparent;
   color: var(--text-strong);
+}
+
+.ui-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background-color: rgba(28, 36, 48, 0.32);
+}
+
+.ui-dialog__panel {
+  width: min(100%, 36rem);
+  padding: 1.5rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.ui-dialog__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: start;
+}
+
+.ui-dialog__title-group {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.ui-dialog__title {
+  margin: 0;
+  font-size: clamp(1.35rem, 3vw, 1.65rem);
+  letter-spacing: -0.03em;
+}
+
+.ui-dialog__description {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.ui-dialog__body {
+  min-width: 0;
+}
+
+.ui-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .overview-hero {
@@ -473,7 +571,113 @@ select {
   justify-content: flex-end;
 }
 
+.record-form__submit {
+  min-width: 9rem;
+  min-height: 2.75rem;
+}
+
 .record-form__error {
+  color: #a12828;
+}
+
+.admin-auth-panel {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid #d5dee6;
+  background: #ffffff;
+}
+
+.admin-auth-panel__header {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.admin-auth-panel__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.admin-auth-panel__description {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.admin-auth-panel__field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.admin-auth-panel__label {
+  font-weight: 600;
+}
+
+.admin-auth-panel__actions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.admin-auth-panel__actions .ui-button {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.admin-auth-panel__error,
+.admin-auth-panel__helper {
+  margin: 0;
+}
+
+.admin-auth-panel__error {
+  color: #a12828;
+}
+
+.admin-auth-panel__helper {
+  color: #2f6f44;
+}
+
+.pet-form-dialog__form {
+  display: grid;
+  gap: 1rem;
+}
+
+.pet-form-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.pet-form-dialog__footer .ui-button {
+  min-width: 8rem;
+  min-height: 2.75rem;
+}
+
+.pet-form-dialog__field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.pet-form-dialog__label {
+  font-weight: 600;
+}
+
+.pet-form-dialog__note,
+.pet-form-dialog__status,
+.pet-form-dialog__error {
+  margin: 0;
+}
+
+.pet-form-dialog__note {
+  color: var(--text-muted);
+}
+
+.pet-form-dialog__status {
+  color: var(--text-muted);
+}
+
+.pet-form-dialog__error {
   color: #a12828;
 }
 
@@ -580,12 +784,72 @@ select {
 }
 
 @media (max-width: 719px) {
+  .dashboard-page {
+    padding: 1rem 0.9rem 2.5rem;
+    gap: 1rem;
+  }
+
+  .ui-dialog {
+    align-items: end;
+    padding: 0.5rem 0.5rem 0;
+  }
+
+  .ui-dialog__panel {
+    width: 100%;
+    padding: 1.1rem 1rem 1rem;
+    border-radius: 24px 24px 0 0;
+    max-height: min(92svh, 48rem);
+    overflow: auto;
+  }
+
+  .ui-dialog__header {
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .ui-dialog__footer {
+    flex-direction: column-reverse;
+  }
+
+  .ui-dialog__footer .ui-button {
+    width: 100%;
+  }
+
   .overview-hero__title {
     max-width: 12ch;
   }
 
   .overview-hero__stats {
     grid-template-columns: 1fr;
+  }
+
+  .dashboard-control-row__actions,
+  .record-form__footer,
+  .pet-form-dialog__footer {
+    width: 100%;
+  }
+
+  .dashboard-control-row__actions,
+  .pet-form-dialog__footer {
+    flex-direction: column;
+  }
+
+  .dashboard-control-row__actions .ui-button,
+  .record-form__footer .ui-button,
+  .pet-form-dialog__footer .ui-button {
+    width: 100%;
+  }
+
+  .dashboard-control-row__actions .ui-button {
+    min-height: 2.75rem;
+  }
+
+  .record-form__footer {
+    justify-content: flex-start;
+  }
+
+  .record-form__submit {
+    width: 100%;
   }
 
   .pet-card {
@@ -595,5 +859,26 @@ select {
   .overall-trend-chart__canvas,
   .pet-trend-chart__canvas {
     height: 240px;
+  }
+
+  .admin-auth-panel,
+  .record-form-card,
+  .overall-trend-chart,
+  .pet-detail-panel,
+  .record-history,
+  .pet-trend-chart {
+    padding: 1rem;
+  }
+
+  .record-form__row {
+    grid-template-columns: 1fr;
+  }
+
+  .record-form__title,
+  .overall-trend-chart__title,
+  .pet-detail-panel__title,
+  .record-history__title,
+  .pet-trend-chart__title {
+    font-size: 1.45rem;
   }
 }

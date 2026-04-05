@@ -66,15 +66,26 @@ export function PetFormDialog({
           ? "更新宠物资料，包括名字和头像。"
           : "添加一只新的宠物，之后就可以开始记录体重。"
       }
+      footerClassName="pet-form-dialog__footer"
       footer={
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem" }}>
-          <Button disabled={isSubmitting} onClick={() => onOpenChange(false)} tone="ghost">
+        <>
+          <Button
+            className="pet-form-dialog__cancel"
+            disabled={isSubmitting}
+            onClick={() => onOpenChange(false)}
+            tone="ghost"
+          >
             取消
           </Button>
-          <Button disabled={isSubmitting} form="pet-form-dialog-form" type="submit">
+          <Button
+            className="pet-form-dialog__submit"
+            disabled={isSubmitting}
+            form="pet-form-dialog-form"
+            type="submit"
+          >
             {isEditing ? "保存修改" : "保存宠物"}
           </Button>
-        </div>
+        </>
       }
       isOpen={isOpen}
       isDismissDisabled={isSubmitting}
@@ -99,44 +110,44 @@ export function PetFormDialog({
             );
           }
         })}
-        style={{ display: "grid", gap: "1rem" }}
+        className="pet-form-dialog__form"
       >
         <PetAvatarUpload
           initialPreviewUrl={initialPet?.photoUrl ?? null}
           onFileChange={setAvatarFile}
         />
 
-        <label style={{ display: "grid", gap: "0.35rem" }}>
-          <span style={{ fontWeight: 600 }}>宠物名字</span>
+        <label className="pet-form-dialog__field">
+          <span className="pet-form-dialog__label">宠物名字</span>
           <Input
             aria-invalid={errors.name ? "true" : "false"}
             placeholder="例如：麻薯"
             {...register("name")}
           />
           {errors.name ? (
-            <span role="alert" style={{ color: "#a12828" }}>
+            <span className="pet-form-dialog__error" role="alert">
               {errors.name.message}
             </span>
           ) : null}
         </label>
 
-        <label style={{ display: "grid", gap: "0.35rem" }}>
-          <span style={{ fontWeight: 600 }}>备注</span>
+        <label className="pet-form-dialog__field">
+          <span className="pet-form-dialog__label">备注</span>
           <Textarea
             placeholder="可选，记录品种、喂养习惯或提醒事项。"
             {...register("notes")}
           />
         </label>
 
-        <p style={{ margin: 0, color: "#52606b" }}>
+        <p className="pet-form-dialog__note">
           保存后会同步到共享看板，家人打开同一个链接就能看到。
         </p>
         {submitError ? (
-          <p role="alert" style={{ margin: 0, color: "#a12828" }}>
+          <p className="pet-form-dialog__error" role="alert">
             {submitError}
           </p>
         ) : null}
-        {isSubmitting ? <p style={{ margin: 0 }}>保存中...</p> : null}
+        {isSubmitting ? <p className="pet-form-dialog__status">保存中...</p> : null}
       </form>
     </Dialog>
   );

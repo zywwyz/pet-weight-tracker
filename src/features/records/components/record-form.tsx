@@ -144,7 +144,7 @@ export function RecordForm({
         })}
       >
         <div className="record-form__header">
-          <p className="record-form__eyebrow">Quick record</p>
+          <p className="record-form__eyebrow">快速记录</p>
           <h2 className="record-form__title">记录一次称重</h2>
           <p className="record-form__description">
             保存后，最新体重会立即同步到这个家庭共享看板。
@@ -220,7 +220,11 @@ export function RecordForm({
         </label>
 
         <div className="record-form__footer">
-          <Button disabled={isSubmitting || pets.length === 0} type="submit">
+          <Button
+            className="record-form__submit"
+            disabled={isSubmitting || pets.length === 0}
+            type="submit"
+          >
             保存记录
           </Button>
         </div>

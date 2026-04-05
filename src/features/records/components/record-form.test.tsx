@@ -161,6 +161,8 @@ describe("RecordForm", () => {
 
     const form = screen.getByRole("form", { name: "快速记录表单" });
 
+    expect(within(form).getByText("快速记录")).toBeInTheDocument();
+
     await user.clear(within(form).getByLabelText("记录日期"));
     await user.type(within(form).getByLabelText("记录日期"), "2026-03-04");
     await user.type(within(form).getByLabelText("体重（kg）"), "4.6");

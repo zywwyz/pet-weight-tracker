@@ -6,6 +6,20 @@ import { fixturePets, fixtureWeightRecords } from "../../../test/fixtures";
 import { DashboardPage } from "../../dashboard/dashboard-page";
 import { PetFormDialog } from "./pet-form-dialog";
 
+vi.mock("../../auth/use-admin-auth", () => ({
+  useAdminAuth: () => ({
+    authState: {
+      currentUid: "admin-uid-123",
+      isAdmin: true,
+      isLoading: false,
+      status: "admin",
+    },
+    requestCode: async () => undefined,
+    signIn: async () => undefined,
+    signOut: async () => undefined,
+  }),
+}));
+
 class ResizeObserverMock {
   observe() {}
 
@@ -123,7 +137,7 @@ describe("PetFormDialog", () => {
 
     expect(dialog).toHaveAttribute("aria-labelledby", title.id);
     expect(dialog).toHaveAttribute("aria-describedby", description.id);
-    expect(screen.getByRole("button", { name: "Close dialog" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "关闭对话框" })).toHaveFocus();
   });
 
   it("opens add and edit flows from the dashboard when pets already exist", async () => {

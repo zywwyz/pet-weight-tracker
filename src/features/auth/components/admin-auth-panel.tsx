@@ -26,20 +26,10 @@ export function AdminAuthPanel({
 
   if (authState.isAdmin) {
     return (
-      <section
-        aria-label="管理员状态"
-        style={{
-          display: "grid",
-          gap: "0.9rem",
-          padding: "1rem",
-          borderRadius: "1rem",
-          border: "1px solid #d5dee6",
-          background: "#ffffff",
-        }}
-      >
-        <div style={{ display: "grid", gap: "0.35rem" }}>
-          <h2 style={{ margin: 0, fontSize: "1.125rem" }}>管理员已登录</h2>
-          <p style={{ margin: 0, color: "#52606b", lineHeight: 1.6 }}>
+      <section aria-label="管理员状态" className="admin-auth-panel">
+        <div className="admin-auth-panel__header">
+          <h2 className="admin-auth-panel__title">管理员已登录</h2>
+          <p className="admin-auth-panel__description">
             当前账号已具备编辑权限，可以继续记录和维护宠物体重数据。
           </p>
         </div>
@@ -60,7 +50,7 @@ export function AdminAuthPanel({
           退出登录
         </Button>
         {submitError ? (
-          <p role="alert" style={{ margin: 0, color: "#a12828" }}>
+          <p className="admin-auth-panel__error" role="alert">
             {submitError}
           </p>
         ) : null}
@@ -69,26 +59,16 @@ export function AdminAuthPanel({
   }
 
   return (
-    <section
-      aria-label="管理员登录"
-      style={{
-        display: "grid",
-        gap: "0.9rem",
-        padding: "1rem",
-        borderRadius: "1rem",
-        border: "1px solid #d5dee6",
-        background: "#ffffff",
-      }}
-    >
-      <div style={{ display: "grid", gap: "0.35rem" }}>
-        <h2 style={{ margin: 0, fontSize: "1.125rem" }}>管理员登录</h2>
-        <p style={{ margin: 0, color: "#52606b", lineHeight: 1.6 }}>
+    <section aria-label="管理员登录" className="admin-auth-panel">
+      <div className="admin-auth-panel__header">
+        <h2 className="admin-auth-panel__title">管理员登录</h2>
+        <p className="admin-auth-panel__description">
           家人默认只读，管理员登录后才能记录和编辑。
         </p>
       </div>
 
-      <label style={{ display: "grid", gap: "0.35rem" }}>
-        <span style={{ fontWeight: 600 }}>手机号</span>
+      <label className="admin-auth-panel__field">
+        <span className="admin-auth-panel__label">手机号</span>
         <Input
           autoComplete="tel"
           disabled={isBusy}
@@ -99,13 +79,7 @@ export function AdminAuthPanel({
         />
       </label>
 
-      <div
-        style={{
-          display: "grid",
-          gap: "0.75rem",
-          gridTemplateColumns: "minmax(0, 1fr)",
-        }}
-      >
+      <div className="admin-auth-panel__actions">
         <Button
           disabled={isBusy || phoneNumber.trim().length === 0}
           onClick={async () => {
@@ -126,8 +100,8 @@ export function AdminAuthPanel({
           获取验证码
         </Button>
 
-        <label style={{ display: "grid", gap: "0.35rem" }}>
-          <span style={{ fontWeight: 600 }}>短信验证码</span>
+        <label className="admin-auth-panel__field">
+          <span className="admin-auth-panel__label">短信验证码</span>
           <Input
             autoComplete="one-time-code"
             disabled={isBusy}
@@ -161,16 +135,16 @@ export function AdminAuthPanel({
       </div>
 
       {authState.status === "non_admin" ? (
-        <p role="alert" style={{ margin: 0, color: "#a12828" }}>
+        <p className="admin-auth-panel__error" role="alert">
           当前账号不是管理员，请使用已配置的管理员账号登录。
         </p>
       ) : null}
       {submitError ? (
-        <p role="alert" style={{ margin: 0, color: "#a12828" }}>
+        <p className="admin-auth-panel__error" role="alert">
           {submitError}
         </p>
       ) : null}
-      {helperMessage ? <p style={{ margin: 0, color: "#2f6f44" }}>{helperMessage}</p> : null}
+      {helperMessage ? <p className="admin-auth-panel__helper">{helperMessage}</p> : null}
     </section>
   );
 }
