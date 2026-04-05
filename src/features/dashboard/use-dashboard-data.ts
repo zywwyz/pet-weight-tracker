@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
-  getSupabaseClient,
+  ensureCloudbaseAnonymousSession,
+  getCloudbaseApp,
   removePetAvatar,
   uploadPetAvatar,
   type UploadedPetAvatar,
-} from "../../lib/supabase";
+} from "../../lib/cloudbase";
 import type { Pet, WeightRecord } from "../../types";
 
 export type DashboardPetRow = {
@@ -48,6 +49,7 @@ type UseDashboardDataOptions = {
   pets?: Pet[];
   records?: WeightRecord[];
   isLoading?: boolean;
+  isAdmin?: boolean;
   client?: DashboardDataClient;
 };
 
@@ -73,83 +75,129 @@ type UseDashboardDataResult = {
 
 const defaultDashboardDataClient: DashboardDataClient = {
   async createPet({ name, photoUrl }) {
-    const { data, error } = await getSupabaseClient()
-      .from("pets")
-      .insert({
-        name,
-        photo_url: photoUrl,
-      })
-      .select("*")
-      .single();
+    await ensureCloudbaseAnonymousSession();
 
-    if (error) {
-      throw error;
+    const createdAt = new Date().toISOString();
+    const database = getCloudbaseApp().database();
+    const createResult = await database.collection("pets").add({
+      archived_at: null,
+      created_at: createdAt,
+      name,
+      photo_url: photoUrl,
+    });
+    const createdPetResult = await database.collection("pets").doc(createResult.id).get();
+    const createdPet = createdPetResult.data[0];
+
+    if (createdPet == null) {
+      throw new Error("新宠物创建成功后未返回数据。");
     }
 
-    return data as DashboardPetRow;
+    return {
+      archived_at: createdPet.archived_at ?? null,
+      created_at: createdPet.created_at ?? createdAt,
+      id: createdPet._id,
+      name: createdPet.name,
+      photo_url: createdPet.photo_url ?? null,
+    } satisfies DashboardPetRow;
   },
   async createWeightRecord({ note, petId, recordedOn, weight }) {
-    const { data, error } = await getSupabaseClient()
-      .from("weight_records")
-      .insert({
-        note,
-        pet_id: petId,
-        recorded_on: recordedOn,
-        weight,
-      })
-      .select("*")
-      .single();
+    await ensureCloudbaseAnonymousSession();
 
-    if (error) {
-      throw error;
+    const createdAt = new Date().toISOString();
+    const database = getCloudbaseApp().database();
+    const createResult = await database.collection("weight_records").add({
+      created_at: createdAt,
+      note,
+      pet_id: petId,
+      recorded_on: recordedOn,
+      weight,
+    });
+    const createdRecordResult = await database
+      .collection("weight_records")
+      .doc(createResult.id)
+      .get();
+    const createdRecord = createdRecordResult.data[0];
+
+    if (createdRecord == null) {
+      throw new Error("新记录创建成功后未返回数据。");
     }
 
-    return data as DashboardWeightRecordRow;
+    return {
+      created_at: createdRecord.created_at ?? createdAt,
+      id: createdRecord._id,
+      note: createdRecord.note ?? null,
+      pet_id: createdRecord.pet_id,
+      recorded_on: createdRecord.recorded_on,
+      weight: createdRecord.weight,
+    } satisfies DashboardWeightRecordRow;
   },
   async listPets() {
-    const { data, error } = await getSupabaseClient()
-      .from("pets")
-      .select("*")
-      .is("archived_at", null)
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true });
+    await ensureCloudbaseAnonymousSession();
 
-    if (error) {
-      throw error;
-    }
+    const { data } = await getCloudbaseApp()
+      .database()
+      .collection("pets")
+      .where({
+        archived_at: null,
+      })
+      .orderBy("created_at", "asc")
+      .orderBy("_id", "asc")
+      .get();
 
-    return (data ?? []) as DashboardPetRow[];
+    return data.map(
+      (pet): DashboardPetRow => ({
+        archived_at: pet.archived_at ?? null,
+        created_at: pet.created_at,
+        id: pet._id,
+        name: pet.name,
+        photo_url: pet.photo_url ?? null,
+      }),
+    );
   },
   async listWeightRecords() {
-    const { data, error } = await getSupabaseClient()
-      .from("weight_records")
-      .select("*")
-      .order("recorded_on", { ascending: true })
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true });
+    await ensureCloudbaseAnonymousSession();
 
-    if (error) {
-      throw error;
-    }
+    const { data } = await getCloudbaseApp()
+      .database()
+      .collection("weight_records")
+      .orderBy("recorded_on", "asc")
+      .orderBy("created_at", "asc")
+      .orderBy("_id", "asc")
+      .get();
 
-    return (data ?? []) as DashboardWeightRecordRow[];
+    return data.map(
+      (record): DashboardWeightRecordRow => ({
+        created_at: record.created_at,
+        id: record._id,
+        note: record.note ?? null,
+        pet_id: record.pet_id,
+        recorded_on: record.recorded_on,
+        weight: record.weight,
+      }),
+    );
   },
   async updatePet({ id, name, photoUrl }) {
-    const { data, error } = await getSupabaseClient()
-      .from("pets")
-      .update({
-        name,
-        photo_url: photoUrl,
-      })
-      .eq("id", id)
-      .select("*")
-      .single();
+    await ensureCloudbaseAnonymousSession();
 
-    if (error) {
-      throw error;
+    const database = getCloudbaseApp().database();
+    await database.collection("pets").doc(id).update({
+      name,
+      photo_url: photoUrl,
+    });
+    const updatedPetResult = await database.collection("pets").doc(id).get();
+    const updatedPet = updatedPetResult.data[0];
+
+    if (updatedPet == null) {
+      throw new Error("宠物更新后未返回数据。");
     }
 
-    return data as DashboardPetRow;
+    return {
+      archived_at: updatedPet.archived_at ?? null,
+      created_at: updatedPet.created_at,
+      id: updatedPet._id,
+      name: updatedPet.name,
+      photo_url: updatedPet.photo_url ?? null,
+    } satisfies DashboardPetRow;
   },
   removePetAvatar,
   uploadPetAvatar,
@@ -379,6 +427,7 @@ export function useDashboardData(
   const remoteDisabled =
     options.pets != null || options.records != null || options.isLoading != null;
   const client = options.client ?? defaultDashboardDataClient;
+  const isAdmin = options.isAdmin ?? false;
   const [loadedPets, setLoadedPets] = useState<Pet[]>([]);
   const [loadedRecords, setLoadedRecords] = useState<WeightRecord[]>([]);
   const [localPetEdits, setLocalPetEdits] = useState<Record<string, Pet>>({});
@@ -469,6 +518,12 @@ export function useDashboardData(
 
   const createPet = useCallback<UseDashboardDataResult["createPet"]>(
     async ({ avatarFile, name }) => {
+      if (!isAdmin) {
+        const message = "当前账号没有编辑权限";
+        setErrorMessage(message);
+        throw new Error(message);
+      }
+
       const trimmedName = name.trim();
       setErrorMessage(null);
 
@@ -510,11 +565,17 @@ export function useDashboardData(
         throw new Error(message);
       }
     },
-    [client, remoteDisabled],
+    [client, isAdmin, remoteDisabled],
   );
 
   const updatePet = useCallback<UseDashboardDataResult["updatePet"]>(
     async ({ avatarFile, currentPhotoUrl, id, name }) => {
+      if (!isAdmin) {
+        const message = "当前账号没有编辑权限";
+        setErrorMessage(message);
+        throw new Error(message);
+      }
+
       const trimmedName = name.trim();
       const currentPet = pets.find((pet) => pet.id === id);
 
@@ -575,11 +636,17 @@ export function useDashboardData(
         throw new Error(message);
       }
     },
-    [client, pets, remoteDisabled],
+    [client, isAdmin, pets, remoteDisabled],
   );
 
   const createRecord = useCallback<UseDashboardDataResult["createRecord"]>(
     async ({ note = "", petId, recordedOn, weight }) => {
+      if (!isAdmin) {
+        const message = "当前账号没有编辑权限";
+        setErrorMessage(message);
+        throw new Error(message);
+      }
+
       const normalizedNote = note.trim();
 
       setErrorMessage(null);
@@ -629,7 +696,7 @@ export function useDashboardData(
         throw new Error(message);
       }
     },
-    [client, records, remoteDisabled],
+    [client, isAdmin, records, remoteDisabled],
   );
 
   return {

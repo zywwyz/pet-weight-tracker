@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { fixturePets, fixtureWeightRecords } from "../../test/fixtures";
 import type { Pet, WeightRecord } from "../../types";
-import { DashboardPage } from "./dashboard-page";
 import {
   mapPetRow,
   mapWeightRecordRow,
@@ -16,6 +15,22 @@ import {
   type DashboardPetRow,
   type DashboardWeightRecordRow,
 } from "./use-dashboard-data";
+
+vi.mock("../auth/use-admin-auth", () => ({
+  useAdminAuth: () => ({
+    authState: {
+      currentUid: "admin-user",
+      isAdmin: true,
+      isLoading: false,
+      status: "admin",
+    },
+    requestCode: vi.fn(),
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+  }),
+}));
+
+import { DashboardPage } from "./dashboard-page";
 
 class ResizeObserverMock {
   observe() {}
@@ -107,12 +122,23 @@ function createClient(overrides: Partial<DashboardDataClient> = {}): DashboardDa
 
 function HookHarness({
   client,
+  isAdmin = true,
+  pets,
+  records,
   onRender,
 }: {
   client: DashboardDataClient;
+  isAdmin?: boolean;
+  pets?: Pet[];
+  records?: WeightRecord[];
   onRender?: (snapshot: { errorMessage: string | null; recordCount: number }) => void;
 }) {
-  const dashboardData = useDashboardData({ client });
+  const dashboardData = useDashboardData({
+    client,
+    isAdmin,
+    pets,
+    records,
+  });
 
   useEffect(() => {
     onRender?.({
@@ -172,6 +198,13 @@ function HookHarness({
         type: "button",
       },
       "Trigger update pet",
+    ),
+    createElement(
+      "ul",
+      { "data-testid": "pet-list" },
+      ...dashboardData.pets.map((pet) =>
+        createElement("li", { key: pet.id }, `${pet.id}:${pet.name}`),
+      ),
     ),
     createElement(
       "div",
@@ -334,12 +367,84 @@ describe("dashboard data helpers", () => {
       expect(within(form).getByLabelText("记录日期")).toHaveValue("2026-03-06");
       expect(within(form).getByLabelText("体重（kg）")).toHaveValue(4.9);
       expect(within(form).getByLabelText("备注")).toHaveValue("Needs retry");
+      expect(client.createWeightRecord).toHaveBeenCalledTimes(1);
       await waitFor(() => {
         expect(unhandledRejections).toHaveLength(0);
       });
     } finally {
       process.off("unhandledRejection", handleUnhandledRejection);
     }
+  });
+
+  it("rejects createPet for non-admin users without mutating local state", async () => {
+    const user = userEvent.setup();
+    const client = createClient();
+
+    render(
+      createElement(HookHarness, {
+        client,
+        isAdmin: false,
+        pets: fixturePets,
+        records: fixtureWeightRecords,
+      }),
+    );
+
+    await screen.findByText("record-3");
+    await user.click(screen.getByRole("button", { name: "Trigger create pet" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-error")).toHaveTextContent("当前账号没有编辑权限");
+    });
+    expect(client.createPet).not.toHaveBeenCalled();
+    expect(screen.getByTestId("pet-list")).toHaveTextContent("pet-alpha:Mochi");
+    expect(screen.getByTestId("pet-list")).toHaveTextContent("pet-bravo:Pumpkin");
+  });
+
+  it("rejects createRecord for non-admin users without adding an optimistic record", async () => {
+    const user = userEvent.setup();
+    const client = createClient();
+
+    render(
+      createElement(HookHarness, {
+        client,
+        isAdmin: false,
+        pets: fixturePets,
+        records: fixtureWeightRecords,
+      }),
+    );
+
+    await screen.findByText("record-3");
+    await user.click(screen.getByRole("button", { name: "Trigger create record" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-error")).toHaveTextContent("当前账号没有编辑权限");
+    });
+    expect(client.createWeightRecord).not.toHaveBeenCalled();
+    expect(screen.getByTestId("record-list").querySelectorAll("li")).toHaveLength(3);
+  });
+
+  it("rejects updatePet for non-admin users without changing the optimistic pet view", async () => {
+    const user = userEvent.setup();
+    const client = createClient();
+
+    render(
+      createElement(HookHarness, {
+        client,
+        isAdmin: false,
+        pets: fixturePets,
+        records: fixtureWeightRecords,
+      }),
+    );
+
+    await screen.findByText("record-3");
+    await user.click(screen.getByRole("button", { name: "Trigger update pet" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-error")).toHaveTextContent("当前账号没有编辑权限");
+    });
+    expect(client.updatePet).not.toHaveBeenCalled();
+    expect(screen.getByTestId("pet-list")).toHaveTextContent("pet-alpha:Mochi");
+    expect(screen.getByTestId("pet-list")).not.toHaveTextContent("Mochi Updated");
   });
 
   it("cleans up an uploaded avatar when pet creation fails after the upload succeeds", async () => {
@@ -363,6 +468,10 @@ describe("dashboard data helpers", () => {
     await waitFor(() => {
       expect(client.removePetAvatar).toHaveBeenCalledWith("avatars/nimbus.png");
     });
+    expect(client.createPet).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("pet-list")).toHaveTextContent("pet-alpha:Mochi");
+    expect(screen.getByTestId("pet-list")).toHaveTextContent("pet-bravo:Pumpkin");
+    expect(screen.getByTestId("pet-list")).not.toHaveTextContent("pet-created:Nimbus");
   });
 
   it("cleans up an uploaded avatar when pet update fails after the upload succeeds", async () => {
@@ -386,6 +495,36 @@ describe("dashboard data helpers", () => {
     await waitFor(() => {
       expect(client.removePetAvatar).toHaveBeenCalledWith("avatars/mochi-updated.png");
     });
+    expect(client.updatePet).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("pet-list")).toHaveTextContent("pet-alpha:Mochi");
+    expect(screen.getByTestId("pet-list")).not.toHaveTextContent("Mochi Updated");
+  });
+
+  it("rolls back the optimistic record when saving fails", async () => {
+    const user = userEvent.setup();
+    const client = createClient({
+      createWeightRecord: vi.fn(async () => {
+        throw new Error("Insert failed");
+      }),
+    });
+
+    render(
+      createElement(HookHarness, {
+        client,
+      }),
+    );
+
+    await screen.findByText("record-3");
+    await user.click(screen.getByRole("button", { name: "Trigger create record" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-error")).toHaveTextContent(
+        "保存记录失败。Insert failed",
+      );
+    });
+    expect(client.createWeightRecord).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("record-list").querySelectorAll("li")).toHaveLength(3);
+    expect(screen.queryByText(/^local-record-/)).not.toBeInTheDocument();
   });
 
   it("replaces the optimistic record with the canonical record without rendering a duplicate count", async () => {

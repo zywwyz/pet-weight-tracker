@@ -36,6 +36,7 @@ export function DashboardPage({
   const { createPet, createRecord, errorMessage, isLoading, pets, records, updatePet } =
     useDashboardData({
       client: dataClient,
+      isAdmin: auth.authState.isAdmin,
       isLoading: initialIsLoading,
       pets: initialPets,
       records: initialRecords,
