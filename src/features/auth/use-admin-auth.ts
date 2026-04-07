@@ -1,30 +1,34 @@
 import { useEffect, useState } from "react";
 
 import {
-  getCurrentCloudbaseUserSnapshot,
-  requestPhoneVerification,
-  signInWithPhoneCode,
-  signOutCloudbaseUser,
-} from "../../lib/cloudbase";
+  getCurrentLeancloudUserSnapshot,
+  signInWithAdminPassword,
+  signOutLeancloudUser,
+} from "../../lib/leancloud";
 import { readEnv, type RawEnv } from "../../lib/env";
 
 export type AdminAuthState = {
   currentUid: string | null;
   isAdmin: boolean;
+  isInitializing: boolean;
   isLoading: boolean;
   status: "guest" | "admin" | "non_admin";
 };
 
-const { adminUid } = readEnv(import.meta.env as RawEnv);
+function getAdminUsername() {
+  return readEnv(import.meta.env as RawEnv).adminUsername;
+}
 
-function getAuthStateForUid(uid: string | null): AdminAuthState {
-  const isAdmin = uid === adminUid;
+function getAuthStateForUser(user: { id: string | null; username: string | null }): AdminAuthState {
+  const adminUsername = getAdminUsername();
+  const isAdmin = user.username === adminUsername;
 
   return {
-    currentUid: uid,
+    currentUid: user.username ?? user.id,
     isAdmin,
+    isInitializing: false,
     isLoading: false,
-    status: uid == null ? "guest" : isAdmin ? "admin" : "non_admin",
+    status: user.id == null ? "guest" : isAdmin ? "admin" : "non_admin",
   };
 }
 
@@ -32,6 +36,7 @@ export function useAdminAuth() {
   const [state, setState] = useState<AdminAuthState>({
     currentUid: null,
     isAdmin: false,
+    isInitializing: true,
     isLoading: true,
     status: "guest",
   });
@@ -39,13 +44,13 @@ export function useAdminAuth() {
   useEffect(() => {
     let isMounted = true;
 
-    void getCurrentCloudbaseUserSnapshot()
+    void getCurrentLeancloudUserSnapshot()
       .then((snapshot) => {
         if (!isMounted) {
           return;
         }
 
-        setState(getAuthStateForUid(snapshot.uid));
+        setState(getAuthStateForUser(snapshot));
       })
       .catch(() => {
         if (!isMounted) {
@@ -55,6 +60,7 @@ export function useAdminAuth() {
         setState({
           currentUid: null,
           isAdmin: false,
+          isInitializing: false,
           isLoading: false,
           status: "guest",
         });
@@ -65,36 +71,21 @@ export function useAdminAuth() {
     };
   }, []);
 
-  async function requestCode(phoneNumber: string) {
+  async function signIn(password: string) {
     setState((currentState) => ({
       ...currentState,
       isLoading: true,
     }));
 
     try {
-      await requestPhoneVerification(phoneNumber);
-    } finally {
-      setState((currentState) => ({
-        ...currentState,
-        isLoading: false,
-      }));
-    }
-  }
+      await signInWithAdminPassword(password);
+      const snapshot = await getCurrentLeancloudUserSnapshot();
 
-  async function signIn(phoneNumber: string, verificationCode: string) {
-    setState((currentState) => ({
-      ...currentState,
-      isLoading: true,
-    }));
-
-    try {
-      await signInWithPhoneCode(phoneNumber, verificationCode);
-      const snapshot = await getCurrentCloudbaseUserSnapshot();
-
-      setState(getAuthStateForUid(snapshot.uid));
+      setState(getAuthStateForUser(snapshot));
     } catch (error) {
       setState((currentState) => ({
         ...currentState,
+        isInitializing: false,
         isLoading: false,
       }));
       throw error;
@@ -110,23 +101,25 @@ export function useAdminAuth() {
     }));
 
     try {
-      await signOutCloudbaseUser();
+      await signOutLeancloudUser();
       setState({
         currentUid: null,
         isAdmin: false,
+        isInitializing: false,
         isLoading: false,
         status: "guest",
       });
     } catch (error) {
-      const snapshot = await getCurrentCloudbaseUserSnapshot().catch(() => null);
+      const snapshot = await getCurrentLeancloudUserSnapshot().catch(() => null);
 
       setState(
         snapshot == null
           ? {
-              ...previousState,
-              isLoading: false,
-            }
-          : getAuthStateForUid(snapshot.uid),
+            ...previousState,
+            isInitializing: false,
+            isLoading: false,
+          }
+          : getAuthStateForUser(snapshot),
       );
       throw error;
     }
@@ -134,7 +127,6 @@ export function useAdminAuth() {
 
   return {
     authState: state,
-    requestCode,
     signIn,
     signOut,
   };

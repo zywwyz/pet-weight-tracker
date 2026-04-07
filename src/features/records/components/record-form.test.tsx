@@ -11,10 +11,10 @@ vi.mock("../../auth/use-admin-auth", () => ({
     authState: {
       currentUid: "admin-uid-123",
       isAdmin: true,
+      isInitializing: false,
       isLoading: false,
       status: "admin",
     },
-    requestCode: async () => undefined,
     signIn: async () => undefined,
     signOut: async () => undefined,
   }),

@@ -1,40 +1,38 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const getCurrentCloudbaseUserSnapshot = vi.fn();
-const requestPhoneVerification = vi.fn();
-const signInWithPhoneCode = vi.fn();
-const signOutCloudbaseUser = vi.fn();
+const getCurrentLeancloudUserSnapshot = vi.fn();
+const signInWithAdminPassword = vi.fn();
+const signOutLeancloudUser = vi.fn();
 
-vi.mock("../../lib/cloudbase", () => ({
-  getCurrentCloudbaseUserSnapshot,
-  requestPhoneVerification,
-  signInWithPhoneCode,
-  signOutCloudbaseUser,
+vi.mock("../../lib/leancloud", () => ({
+  getCurrentLeancloudUserSnapshot,
+  signInWithAdminPassword,
+  signOutLeancloudUser,
 }));
 
 vi.mock("../../lib/env", () => ({
   readEnv: () => ({
-    adminUid: "admin-uid-123",
-    avatarBucket: "bucket-name",
-    cloudbaseEnvId: "env-id",
+    adminUsername: "house-admin",
+    leancloudAppId: "app-id",
+    leancloudAppKey: "app-key",
+    leancloudServerUrl: "https://example.leanapp.cn",
   }),
 }));
 
 describe("useAdminAuth", () => {
   beforeEach(() => {
     vi.resetModules();
-    getCurrentCloudbaseUserSnapshot.mockReset();
-    requestPhoneVerification.mockReset();
-    signInWithPhoneCode.mockReset();
-    signOutCloudbaseUser.mockReset();
+    getCurrentLeancloudUserSnapshot.mockReset();
+    signInWithAdminPassword.mockReset();
+    signOutLeancloudUser.mockReset();
   });
 
   it("resolves to admin after a matching login snapshot", async () => {
-    getCurrentCloudbaseUserSnapshot
-      .mockResolvedValueOnce({ uid: null })
-      .mockResolvedValueOnce({ uid: "admin-uid-123" });
-    signInWithPhoneCode.mockResolvedValue(undefined);
+    getCurrentLeancloudUserSnapshot
+      .mockResolvedValueOnce({ id: null, username: null })
+      .mockResolvedValueOnce({ id: "user-1", username: "house-admin" });
+    signInWithAdminPassword.mockResolvedValue(undefined);
 
     const { useAdminAuth } = await import("./use-admin-auth");
     const { result } = renderHook(() => useAdminAuth());
@@ -44,23 +42,24 @@ describe("useAdminAuth", () => {
     });
 
     await act(async () => {
-      await result.current.signIn("13800138000", "123456");
+      await result.current.signIn("secret-password");
     });
 
-    expect(signInWithPhoneCode).toHaveBeenCalledWith("13800138000", "123456");
+    expect(signInWithAdminPassword).toHaveBeenCalledWith("secret-password");
     expect(result.current.authState).toEqual({
-      currentUid: "admin-uid-123",
+      currentUid: "house-admin",
       isAdmin: true,
+      isInitializing: false,
       isLoading: false,
       status: "admin",
     });
   });
 
   it("returns to the settled snapshot when sign out fails", async () => {
-    getCurrentCloudbaseUserSnapshot
-      .mockResolvedValueOnce({ uid: "admin-uid-123" })
-      .mockResolvedValueOnce({ uid: "admin-uid-123" });
-    signOutCloudbaseUser.mockRejectedValue(new Error("logout failed"));
+    getCurrentLeancloudUserSnapshot
+      .mockResolvedValueOnce({ id: "user-1", username: "house-admin" })
+      .mockResolvedValueOnce({ id: "user-1", username: "house-admin" });
+    signOutLeancloudUser.mockRejectedValue(new Error("logout failed"));
 
     const { useAdminAuth } = await import("./use-admin-auth");
     const { result } = renderHook(() => useAdminAuth());
@@ -69,20 +68,32 @@ describe("useAdminAuth", () => {
       expect(result.current.authState.status).toBe("admin");
     });
 
-    await expect(result.current.signOut()).rejects.toThrow("logout failed");
+    let receivedError: unknown;
+
+    await act(async () => {
+      try {
+        await result.current.signOut();
+      } catch (error) {
+        receivedError = error;
+      }
+    });
+
+    expect(receivedError).toBeInstanceOf(Error);
+    expect((receivedError as Error).message).toBe("logout failed");
     expect(result.current.authState).toEqual({
-      currentUid: "admin-uid-123",
+      currentUid: "house-admin",
       isAdmin: true,
+      isInitializing: false,
       isLoading: false,
       status: "admin",
     });
   });
 
   it("restores the previous state when sign out and snapshot refresh both fail", async () => {
-    getCurrentCloudbaseUserSnapshot
-      .mockResolvedValueOnce({ uid: "admin-uid-123" })
+    getCurrentLeancloudUserSnapshot
+      .mockResolvedValueOnce({ id: "user-1", username: "house-admin" })
       .mockRejectedValueOnce(new Error("snapshot failed"));
-    signOutCloudbaseUser.mockRejectedValue(new Error("logout failed"));
+    signOutLeancloudUser.mockRejectedValue(new Error("logout failed"));
 
     const { useAdminAuth } = await import("./use-admin-auth");
     const { result } = renderHook(() => useAdminAuth());
@@ -91,18 +102,30 @@ describe("useAdminAuth", () => {
       expect(result.current.authState.status).toBe("admin");
     });
 
-    await expect(result.current.signOut()).rejects.toThrow("logout failed");
+    let receivedError: unknown;
+
+    await act(async () => {
+      try {
+        await result.current.signOut();
+      } catch (error) {
+        receivedError = error;
+      }
+    });
+
+    expect(receivedError).toBeInstanceOf(Error);
+    expect((receivedError as Error).message).toBe("logout failed");
     expect(result.current.authState).toEqual({
-      currentUid: "admin-uid-123",
+      currentUid: "house-admin",
       isAdmin: true,
+      isInitializing: false,
       isLoading: false,
       status: "admin",
     });
   });
 
-  it("clears loading after requestCode fails", async () => {
-    getCurrentCloudbaseUserSnapshot.mockResolvedValue({ uid: null });
-    requestPhoneVerification.mockRejectedValue(new Error("sms failed"));
+  it("clears loading after sign-in fails", async () => {
+    getCurrentLeancloudUserSnapshot.mockResolvedValue({ id: null, username: null });
+    signInWithAdminPassword.mockRejectedValue(new Error("password failed"));
 
     const { useAdminAuth } = await import("./use-admin-auth");
     const { result } = renderHook(() => useAdminAuth());
@@ -111,10 +134,22 @@ describe("useAdminAuth", () => {
       expect(result.current.authState.isLoading).toBe(false);
     });
 
-    await expect(result.current.requestCode("13800138000")).rejects.toThrow("sms failed");
+    let receivedError: unknown;
+
+    await act(async () => {
+      try {
+        await result.current.signIn("bad-password");
+      } catch (error) {
+        receivedError = error;
+      }
+    });
+
+    expect(receivedError).toBeInstanceOf(Error);
+    expect((receivedError as Error).message).toBe("password failed");
     expect(result.current.authState).toEqual({
       currentUid: null,
       isAdmin: false,
+      isInitializing: false,
       isLoading: false,
       status: "guest",
     });

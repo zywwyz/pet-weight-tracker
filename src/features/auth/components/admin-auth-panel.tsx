@@ -6,21 +6,17 @@ import type { AdminAuthState } from "../use-admin-auth";
 
 type Props = {
   authState: AdminAuthState;
-  onRequestCode: (phoneNumber: string) => Promise<void> | void;
-  onSignIn: (phoneNumber: string, verificationCode: string) => Promise<void> | void;
+  onSignIn: (password: string) => Promise<void> | void;
   onSignOut: () => Promise<void> | void;
 };
 
 export function AdminAuthPanel({
   authState,
-  onRequestCode,
   onSignIn,
   onSignOut,
 }: Props) {
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [verificationCode, setVerificationCode] = useState("");
+  const [password, setPassword] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [helperMessage, setHelperMessage] = useState<string | null>(null);
 
   const isBusy = authState.isLoading;
 
@@ -31,6 +27,9 @@ export function AdminAuthPanel({
           <h2 className="admin-auth-panel__title">管理员已登录</h2>
           <p className="admin-auth-panel__description">
             当前账号已具备编辑权限，可以继续记录和维护宠物体重数据。
+          </p>
+          <p className="admin-auth-panel__helper">
+            当前登录账号：{authState.currentUid ?? "未登录"}
           </p>
         </div>
         <Button
@@ -68,62 +67,26 @@ export function AdminAuthPanel({
       </div>
 
       <label className="admin-auth-panel__field">
-        <span className="admin-auth-panel__label">手机号</span>
+        <span className="admin-auth-panel__label">管理员密码</span>
         <Input
-          autoComplete="tel"
+          autoComplete="current-password"
           disabled={isBusy}
-          inputMode="tel"
-          onChange={(event) => setPhoneNumber(event.target.value)}
-          placeholder="请输入管理员手机号"
-          value={phoneNumber}
+          onChange={(event) => setPassword(event.target.value)}
+          placeholder="输入管理员密码"
+          type="password"
+          value={password}
         />
       </label>
 
       <div className="admin-auth-panel__actions">
         <Button
-          disabled={isBusy || phoneNumber.trim().length === 0}
+          disabled={isBusy || password.trim().length === 0}
           onClick={async () => {
             setSubmitError(null);
 
             try {
-              await onRequestCode(phoneNumber.trim());
-              setHelperMessage("验证码已发送，请查看手机短信。");
+              await onSignIn(password);
             } catch (error) {
-              setHelperMessage(null);
-              setSubmitError(
-                error instanceof Error ? error.message : "暂时无法发送验证码。",
-              );
-            }
-          }}
-          tone="secondary"
-        >
-          获取验证码
-        </Button>
-
-        <label className="admin-auth-panel__field">
-          <span className="admin-auth-panel__label">短信验证码</span>
-          <Input
-            autoComplete="one-time-code"
-            disabled={isBusy}
-            inputMode="numeric"
-            onChange={(event) => setVerificationCode(event.target.value)}
-            placeholder="输入收到的验证码"
-            value={verificationCode}
-          />
-        </label>
-
-        <Button
-          disabled={
-            isBusy || phoneNumber.trim().length === 0 || verificationCode.trim().length === 0
-          }
-          onClick={async () => {
-            setSubmitError(null);
-            setHelperMessage(null);
-
-            try {
-              await onSignIn(phoneNumber.trim(), verificationCode.trim());
-            } catch (error) {
-              setHelperMessage(null);
               setSubmitError(
                 error instanceof Error ? error.message : "暂时无法完成管理员登录。",
               );
@@ -139,12 +102,16 @@ export function AdminAuthPanel({
           当前账号不是管理员，请使用已配置的管理员账号登录。
         </p>
       ) : null}
+      {authState.currentUid ? (
+        <p className="admin-auth-panel__helper">
+          当前登录账号：{authState.currentUid}
+        </p>
+      ) : null}
       {submitError ? (
         <p className="admin-auth-panel__error" role="alert">
           {submitError}
         </p>
       ) : null}
-      {helperMessage ? <p className="admin-auth-panel__helper">{helperMessage}</p> : null}
     </section>
   );
 }

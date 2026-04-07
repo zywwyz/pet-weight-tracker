@@ -118,7 +118,7 @@ export function DashboardPage({
         selectedPetName={selectedPet?.name ?? null}
       />
 
-      {auth.authState.isLoading ? (
+      {auth.authState.isInitializing ? (
         <StateMessage
           description="正在同步当前设备上的管理员登录状态。"
           title="正在确认管理员权限"
@@ -127,13 +127,12 @@ export function DashboardPage({
       ) : (
         <AdminAuthPanel
           authState={auth.authState}
-          onRequestCode={auth.requestCode}
           onSignIn={auth.signIn}
           onSignOut={auth.signOut}
         />
       )}
 
-      {!auth.authState.isLoading && !auth.authState.isAdmin ? (
+      {!auth.authState.isInitializing && !auth.authState.isAdmin ? (
         <StateMessage
           description="家人可以查看全部记录，只有管理员登录后才能新增或修改数据。"
           title="当前为只读模式"
@@ -157,7 +156,7 @@ export function DashboardPage({
       ) : null}
 
       {!isLoading && errorMessage == null && pets.length === 0 ? (
-        auth.authState.isLoading ? null : auth.authState.isAdmin ? (
+        auth.authState.isInitializing ? null : auth.authState.isAdmin ? (
           <EmptyState isPetDialogOpen={isPetDialogOpen} onAddPet={openCreatePetDialog} />
         ) : (
           <StateMessage

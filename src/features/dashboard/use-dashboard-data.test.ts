@@ -21,10 +21,10 @@ vi.mock("../auth/use-admin-auth", () => ({
     authState: {
       currentUid: "admin-user",
       isAdmin: true,
+      isInitializing: false,
       isLoading: false,
       status: "admin",
     },
-    requestCode: vi.fn(),
     signIn: vi.fn(),
     signOut: vi.fn(),
   }),
@@ -104,7 +104,6 @@ function createClient(overrides: Partial<DashboardDataClient> = {}): DashboardDa
         weight: record.weight,
       })),
     ),
-    removePetAvatar: vi.fn(async () => {}),
     updatePet: vi.fn(async ({ id, name, photoUrl }) => ({
       archived_at: null,
       created_at: "2026-03-01T09:00:00.000Z",
@@ -112,10 +111,7 @@ function createClient(overrides: Partial<DashboardDataClient> = {}): DashboardDa
       name,
       photo_url: photoUrl,
     })),
-    uploadPetAvatar: vi.fn(async () => ({
-      path: "avatars/uploaded.png",
-      publicUrl: "https://cdn.example.test/uploaded.png",
-    })),
+    readPetAvatarAsDataUrl: vi.fn(async () => "data:image/png;base64,YXZhdGFy"),
     ...overrides,
   };
 }
@@ -447,18 +443,9 @@ describe("dashboard data helpers", () => {
     expect(screen.getByTestId("pet-list")).not.toHaveTextContent("Mochi Updated");
   });
 
-  it("cleans up an uploaded avatar when pet creation fails after the upload succeeds", async () => {
+  it("converts the selected avatar file into a data URL before creating a pet", async () => {
     const user = userEvent.setup();
-    const client = createClient({
-      createPet: vi.fn(async () => {
-        throw new Error("Insert failed");
-      }),
-      removePetAvatar: vi.fn(async () => {}),
-      uploadPetAvatar: vi.fn(async () => ({
-        path: "avatars/nimbus.png",
-        publicUrl: "https://cdn.example.test/nimbus.png",
-      })),
-    });
+    const client = createClient();
 
     render(createElement(HookHarness, { client }));
 
@@ -466,26 +453,17 @@ describe("dashboard data helpers", () => {
     await user.click(screen.getByRole("button", { name: "Trigger create pet" }));
 
     await waitFor(() => {
-      expect(client.removePetAvatar).toHaveBeenCalledWith("avatars/nimbus.png");
+      expect(client.createPet).toHaveBeenCalledTimes(1);
     });
-    expect(client.createPet).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("pet-list")).toHaveTextContent("pet-alpha:Mochi");
-    expect(screen.getByTestId("pet-list")).toHaveTextContent("pet-bravo:Pumpkin");
-    expect(screen.getByTestId("pet-list")).not.toHaveTextContent("pet-created:Nimbus");
+    expect(client.createPet).toHaveBeenCalledWith({
+      name: "Nimbus",
+      photoUrl: "data:image/png;base64,YXZhdGFy",
+    });
   });
 
-  it("cleans up an uploaded avatar when pet update fails after the upload succeeds", async () => {
+  it("converts the selected avatar file into a data URL before updating a pet", async () => {
     const user = userEvent.setup();
-    const client = createClient({
-      removePetAvatar: vi.fn(async () => {}),
-      updatePet: vi.fn(async () => {
-        throw new Error("Update failed");
-      }),
-      uploadPetAvatar: vi.fn(async () => ({
-        path: "avatars/mochi-updated.png",
-        publicUrl: "https://cdn.example.test/mochi-updated.png",
-      })),
-    });
+    const client = createClient();
 
     render(createElement(HookHarness, { client }));
 
@@ -493,11 +471,13 @@ describe("dashboard data helpers", () => {
     await user.click(screen.getByRole("button", { name: "Trigger update pet" }));
 
     await waitFor(() => {
-      expect(client.removePetAvatar).toHaveBeenCalledWith("avatars/mochi-updated.png");
+      expect(client.updatePet).toHaveBeenCalledTimes(1);
     });
-    expect(client.updatePet).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("pet-list")).toHaveTextContent("pet-alpha:Mochi");
-    expect(screen.getByTestId("pet-list")).not.toHaveTextContent("Mochi Updated");
+    expect(client.updatePet).toHaveBeenCalledWith({
+      id: "pet-alpha",
+      name: "Mochi Updated",
+      photoUrl: "data:image/png;base64,YXZhdGFy",
+    });
   });
 
   it("rolls back the optimistic record when saving fails", async () => {
