@@ -1,14 +1,23 @@
 export type RawEnv = {
-  VITE_ADMIN_UID?: string;
-  VITE_CLOUDBASE_ENV?: string;
-  VITE_CLOUDBASE_BUCKET?: string;
+  VITE_SUPABASE_ANON_KEY?: string;
+  VITE_SUPABASE_BUCKET?: string;
+  VITE_SUPABASE_URL?: string;
 };
 
 export type AppEnv = {
-  adminUid: string;
-  cloudbaseEnvId: string;
   avatarBucket: string;
+  supabaseAnonKey: string;
+  supabaseUrl: string;
 };
+
+function isPlaceholderValue(value: string) {
+  const normalizedValue = value.trim().toLowerCase();
+
+  return (
+    normalizedValue.includes("replace-with-your-") ||
+    normalizedValue.includes("your-supabase")
+  );
+}
 
 function readRequiredEnvValue(value: string | undefined, name: string) {
   const trimmedValue = value?.trim();
@@ -17,20 +26,26 @@ function readRequiredEnvValue(value: string | undefined, name: string) {
     throw new Error(`Missing required environment variable: ${name}`);
   }
 
-  return trimmedValue;
-}
+  if (isPlaceholderValue(trimmedValue)) {
+    throw new Error(`Environment variable is still using a placeholder value: ${name}`);
+  }
 
-function readAvatarBucket(value: string | undefined) {
-  return readRequiredEnvValue(value, "VITE_CLOUDBASE_BUCKET");
+  return trimmedValue;
 }
 
 export function readEnv(rawEnv: RawEnv): AppEnv {
   return {
-    adminUid: readRequiredEnvValue(rawEnv.VITE_ADMIN_UID, "VITE_ADMIN_UID"),
-    cloudbaseEnvId: readRequiredEnvValue(
-      rawEnv.VITE_CLOUDBASE_ENV,
-      "VITE_CLOUDBASE_ENV",
+    avatarBucket: readRequiredEnvValue(
+      rawEnv.VITE_SUPABASE_BUCKET,
+      "VITE_SUPABASE_BUCKET",
     ),
-    avatarBucket: readAvatarBucket(rawEnv.VITE_CLOUDBASE_BUCKET),
+    supabaseAnonKey: readRequiredEnvValue(
+      rawEnv.VITE_SUPABASE_ANON_KEY,
+      "VITE_SUPABASE_ANON_KEY",
+    ),
+    supabaseUrl: readRequiredEnvValue(
+      rawEnv.VITE_SUPABASE_URL,
+      "VITE_SUPABASE_URL",
+    ),
   };
 }

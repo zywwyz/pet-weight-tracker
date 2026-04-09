@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
-  ensureCloudbaseAnonymousSession,
-  getCloudbaseApp,
-  removePetAvatar,
+  getSupabaseClient,
   uploadPetAvatar,
-  type UploadedPetAvatar,
-} from "../../lib/cloudbase";
+} from "../../lib/supabase";
 import type { Pet, WeightRecord } from "../../types";
 
 export type DashboardPetRow = {
@@ -41,8 +38,7 @@ export type DashboardDataClient = {
     name: string;
     photoUrl: string | null;
   }) => Promise<DashboardPetRow>;
-  uploadPetAvatar: (file: File) => Promise<UploadedPetAvatar>;
-  removePetAvatar: (path: string) => Promise<void>;
+  readPetAvatarAsDataUrl: (file: File) => Promise<string>;
 };
 
 type UseDashboardDataOptions = {
@@ -75,132 +71,115 @@ type UseDashboardDataResult = {
 
 const defaultDashboardDataClient: DashboardDataClient = {
   async createPet({ name, photoUrl }) {
-    await ensureCloudbaseAnonymousSession();
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("pets")
+      .insert({
+        archived_at: null,
+        name,
+        photo_url: photoUrl,
+      })
+      .select("id, name, photo_url, created_at, archived_at")
+      .single();
 
-    const createdAt = new Date().toISOString();
-    const database = getCloudbaseApp().database();
-    const createResult = await database.collection("pets").add({
-      archived_at: null,
-      created_at: createdAt,
-      name,
-      photo_url: photoUrl,
-    });
-    const createdPetResult = await database.collection("pets").doc(createResult.id).get();
-    const createdPet = createdPetResult.data[0];
-
-    if (createdPet == null) {
-      throw new Error("新宠物创建成功后未返回数据。");
+    if (error) {
+      throw error;
     }
 
     return {
-      archived_at: createdPet.archived_at ?? null,
-      created_at: createdPet.created_at ?? createdAt,
-      id: createdPet._id,
-      name: createdPet.name,
-      photo_url: createdPet.photo_url ?? null,
+      archived_at: data.archived_at,
+      created_at: data.created_at,
+      id: data.id,
+      name: data.name,
+      photo_url: data.photo_url,
     } satisfies DashboardPetRow;
   },
   async createWeightRecord({ note, petId, recordedOn, weight }) {
-    await ensureCloudbaseAnonymousSession();
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("weight_records")
+      .insert({
+        note,
+        pet_id: petId,
+        recorded_on: recordedOn,
+        weight,
+      })
+      .select("id, pet_id, recorded_on, weight, note, created_at")
+      .single();
 
-    const createdAt = new Date().toISOString();
-    const database = getCloudbaseApp().database();
-    const createResult = await database.collection("weight_records").add({
-      created_at: createdAt,
-      note,
-      pet_id: petId,
-      recorded_on: recordedOn,
-      weight,
-    });
-    const createdRecordResult = await database
-      .collection("weight_records")
-      .doc(createResult.id)
-      .get();
-    const createdRecord = createdRecordResult.data[0];
-
-    if (createdRecord == null) {
-      throw new Error("新记录创建成功后未返回数据。");
+    if (error) {
+      throw error;
     }
 
     return {
-      created_at: createdRecord.created_at ?? createdAt,
-      id: createdRecord._id,
-      note: createdRecord.note ?? null,
-      pet_id: createdRecord.pet_id,
-      recorded_on: createdRecord.recorded_on,
-      weight: createdRecord.weight,
+      created_at: data.created_at,
+      id: data.id,
+      note: data.note,
+      pet_id: data.pet_id,
+      recorded_on: data.recorded_on,
+      weight: data.weight,
     } satisfies DashboardWeightRecordRow;
   },
   async listPets() {
-    await ensureCloudbaseAnonymousSession();
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("pets")
+      .select("id, name, photo_url, created_at, archived_at")
+      .is("archived_at", null)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true });
 
-    const { data } = await getCloudbaseApp()
-      .database()
-      .collection("pets")
-      .where({
-        archived_at: null,
-      })
-      .orderBy("created_at", "asc")
-      .orderBy("_id", "asc")
-      .get();
+    if (error) {
+      throw error;
+    }
 
-    return data.map(
-      (pet): DashboardPetRow => ({
-        archived_at: pet.archived_at ?? null,
-        created_at: pet.created_at,
-        id: pet._id,
-        name: pet.name,
-        photo_url: pet.photo_url ?? null,
-      }),
-    );
+    return data satisfies DashboardPetRow[];
   },
   async listWeightRecords() {
-    await ensureCloudbaseAnonymousSession();
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("weight_records")
+      .select("id, pet_id, recorded_on, weight, note, created_at")
+      .order("recorded_on", { ascending: true })
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true });
 
-    const { data } = await getCloudbaseApp()
-      .database()
-      .collection("weight_records")
-      .orderBy("recorded_on", "asc")
-      .orderBy("created_at", "asc")
-      .orderBy("_id", "asc")
-      .get();
+    if (error) {
+      throw error;
+    }
 
-    return data.map(
-      (record): DashboardWeightRecordRow => ({
-        created_at: record.created_at,
-        id: record._id,
-        note: record.note ?? null,
-        pet_id: record.pet_id,
-        recorded_on: record.recorded_on,
-        weight: record.weight,
-      }),
-    );
+    return data satisfies DashboardWeightRecordRow[];
   },
   async updatePet({ id, name, photoUrl }) {
-    await ensureCloudbaseAnonymousSession();
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from("pets")
+      .update({
+        archived_at: null,
+        name,
+        photo_url: photoUrl,
+      })
+      .eq("id", id)
+      .select("id, name, photo_url, created_at, archived_at")
+      .single();
 
-    const database = getCloudbaseApp().database();
-    await database.collection("pets").doc(id).update({
-      name,
-      photo_url: photoUrl,
-    });
-    const updatedPetResult = await database.collection("pets").doc(id).get();
-    const updatedPet = updatedPetResult.data[0];
-
-    if (updatedPet == null) {
-      throw new Error("宠物更新后未返回数据。");
+    if (error) {
+      throw error;
     }
 
     return {
-      archived_at: updatedPet.archived_at ?? null,
-      created_at: updatedPet.created_at,
-      id: updatedPet._id,
-      name: updatedPet.name,
-      photo_url: updatedPet.photo_url ?? null,
+      archived_at: data.archived_at,
+      created_at: data.created_at,
+      id: data.id,
+      name: data.name,
+      photo_url: data.photo_url,
     } satisfies DashboardPetRow;
   },
-  removePetAvatar,
-  uploadPetAvatar,
+  readPetAvatarAsDataUrl: async (file) => {
+    const uploaded = await uploadPetAvatar(file);
+
+    return uploaded.publicUrl;
+  },
 };
 
 export function mapPetRow(row: DashboardPetRow): Pet {
@@ -406,21 +385,6 @@ function toMutationErrorMessage(action: string, error: unknown) {
   return `${action}失败，请稍后再试。`;
 }
 
-async function cleanupUploadedAvatarAfterFailure(
-  client: DashboardDataClient,
-  uploadedAvatar: UploadedPetAvatar | null,
-) {
-  if (uploadedAvatar == null) {
-    return;
-  }
-
-  try {
-    await client.removePetAvatar(uploadedAvatar.path);
-  } catch {
-    // Best-effort cleanup should not hide the write failure the user needs to address.
-  }
-}
-
 export function useDashboardData(
   options: UseDashboardDataOptions = {},
 ): UseDashboardDataResult {
@@ -541,14 +505,12 @@ export function useDashboardData(
         return createdPet;
       }
 
-      let uploadedAvatar: UploadedPetAvatar | null = null;
-
       try {
-        uploadedAvatar = avatarFile ? await client.uploadPetAvatar(avatarFile) : null;
+        const photoUrl = avatarFile ? await client.readPetAvatarAsDataUrl(avatarFile) : null;
         const createdPet = mapPetRow(
           await client.createPet({
             name: trimmedName,
-            photoUrl: uploadedAvatar?.publicUrl ?? null,
+            photoUrl,
           }),
         );
 
@@ -556,8 +518,6 @@ export function useDashboardData(
 
         return createdPet;
       } catch (error) {
-        await cleanupUploadedAvatarAfterFailure(client, uploadedAvatar);
-
         const message = toMutationErrorMessage("保存宠物", error);
 
         setErrorMessage(message);
@@ -599,15 +559,15 @@ export function useDashboardData(
         return optimisticPet;
       }
 
-      let uploadedAvatar: UploadedPetAvatar | null = null;
-
       try {
-        uploadedAvatar = avatarFile ? await client.uploadPetAvatar(avatarFile) : null;
+        const photoUrl = avatarFile
+          ? await client.readPetAvatarAsDataUrl(avatarFile)
+          : currentPhotoUrl;
         const updatedPet = mapPetRow(
           await client.updatePet({
             id,
             name: trimmedName,
-            photoUrl: uploadedAvatar?.publicUrl ?? currentPhotoUrl,
+            photoUrl,
           }),
         );
 
@@ -627,7 +587,6 @@ export function useDashboardData(
 
           return remainingEdits;
         });
-        await cleanupUploadedAvatarAfterFailure(client, uploadedAvatar);
 
         const message = toMutationErrorMessage("保存宠物", error);
 

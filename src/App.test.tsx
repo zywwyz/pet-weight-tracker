@@ -2,30 +2,20 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import App from './App';
 
-const mockAuthState = {
-  currentUid: null,
-  isAdmin: false,
-  isLoading: false,
-  status: 'guest' as const,
-};
+const { readEnvMock } = vi.hoisted(() => ({
+  readEnvMock: vi.fn(() => ({
+    avatarBucket: 'pet-avatars',
+    supabaseAnonKey: 'public-anon-key',
+    supabaseUrl: 'https://example.supabase.co',
+  })),
+}));
 
-vi.mock('./features/auth/use-admin-auth', () => ({
-  useAdminAuth: () => ({
-    authState: mockAuthState,
-    requestCode: async () => undefined,
-    signIn: async () => undefined,
-    signOut: async () => undefined,
-  }),
+vi.mock('./lib/env', () => ({
+  readEnv: readEnvMock,
 }));
 
 describe('App', () => {
   it('renders the household pet weight tracker heading', () => {
-    Object.assign(mockAuthState, {
-      currentUid: null,
-      isAdmin: false,
-      isLoading: false,
-      status: 'guest',
-    });
     render(<App />);
 
     expect(
@@ -33,43 +23,25 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
-  it('hides write actions for visitors', () => {
-    Object.assign(mockAuthState, {
-      currentUid: null,
-      isAdmin: false,
-      isLoading: false,
-      status: 'guest',
-    });
+  it('does not show the old read-only visitor message in shared-link mode', () => {
     render(<App />);
 
-    expect(
-      screen.getByRole('heading', { name: '管理员登录' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: '添加宠物' }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: '保存记录' }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText('当前为只读模式')).toBeInTheDocument();
+    expect(screen.queryByText('当前为只读模式')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '正在加载宠物看板' })).toBeInTheDocument();
   });
 
-  it('shows an auth-loading message before choosing guest or admin UI', () => {
-    Object.assign(mockAuthState, {
-      currentUid: null,
-      isAdmin: false,
-      isLoading: true,
-      status: 'guest',
+  it('shows a setup hint when Supabase config is still placeholder text', async () => {
+    readEnvMock.mockImplementationOnce(() => {
+      throw new Error(
+        'Environment variable is still using a placeholder value: VITE_SUPABASE_URL',
+      );
     });
 
     render(<App />);
 
+    expect(screen.getByRole('heading', { name: '还差一点配置' })).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: '正在确认管理员权限' }),
+      screen.getByText(/VITE_SUPABASE_URL/i),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('heading', { name: '管理员登录' }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText('当前为只读模式')).not.toBeInTheDocument();
   });
 });
