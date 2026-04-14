@@ -18,16 +18,7 @@ export function OverviewHero({
           <p className="overview-hero__eyebrow">家庭宠物看板</p>
           <h1 className="overview-hero__title">家庭宠物体重记录</h1>
           <p className="overview-hero__description">
-            记录最近称重，快速发现变化，把每只宠物的共享体重记录集中放在一起。
-          </p>
-        </div>
-        <div className="overview-hero__spotlight">
-          <span className="overview-hero__spotlight-label">当前关注</span>
-          <strong className="overview-hero__spotlight-value">
-            {selectedPetName ?? "请选择一只宠物"}
-          </strong>
-          <p className="overview-hero__spotlight-copy">
-            在下方切换宠物，记录体重并查看各自的变化趋势。
+            先看最近变化，再立刻记录今天的体重，把高频操作留在首屏里。
           </p>
         </div>
       </div>

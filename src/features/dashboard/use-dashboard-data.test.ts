@@ -372,6 +372,34 @@ describe("dashboard data helpers", () => {
     }
   });
 
+  it("prioritizes trend and quick record sections ahead of low-frequency management actions", async () => {
+    const client = createClient();
+
+    render(createElement(DashboardPage, { dataClient: client }));
+
+    const trendHeading = await screen.findByRole("heading", { name: "全部宠物体重变化" });
+    const recordHeading = screen.getByRole("heading", { name: "记录一次称重" });
+    const summaryHeading = screen.getByRole("heading", { name: "最近摘要" });
+    const detailHeading = screen.getByRole("heading", { name: "Mochi 的详情" });
+    const managementHeading = screen.getByRole("heading", { name: "管理宠物资料" });
+
+    const orderedHeadings = [
+      trendHeading,
+      recordHeading,
+      summaryHeading,
+      detailHeading,
+      managementHeading,
+    ].map((heading) => heading.textContent);
+
+    expect(orderedHeadings).toEqual([
+      "全部宠物体重变化",
+      "记录一次称重",
+      "最近摘要",
+      "Mochi 的详情",
+      "管理宠物资料",
+    ]);
+  });
+
   it("rejects createPet for non-admin users without mutating local state", async () => {
     const user = userEvent.setup();
     const client = createClient();

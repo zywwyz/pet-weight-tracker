@@ -136,27 +136,6 @@ export function DashboardPage({
 
       {!isLoading && pets.length > 0 ? (
         <>
-          <section className="dashboard-control-row" aria-label="宠物操作">
-            <StateMessage
-              action={
-                <div className="dashboard-control-row__actions">
-                  <Button onClick={openCreatePetDialog} tone="primary">
-                    添加宠物
-                  </Button>
-                  <Button onClick={openEditPetDialog} tone="secondary">
-                    编辑当前宠物
-                  </Button>
-                </div>
-              }
-              description={
-                selectedPet == null
-                  ? "你可以继续添加宠物，或者先选择一只宠物查看详情。"
-                  : `可以继续添加宠物，或者更新 ${selectedPet.name} 的资料。`
-              }
-              title="管理宠物资料"
-            />
-          </section>
-
           <section className="dashboard-workspace" aria-label="看板工作区">
             <div className="dashboard-workspace__primary">
               <OverallTrendChart pets={pets} rows={overallTrendRows} />
@@ -193,11 +172,34 @@ export function DashboardPage({
             />
           </section>
 
-          <PetDetailPanel
-            pet={selectedPet}
-            records={selectedPetRecords}
-            summary={selectedPetSummary?.summary ?? null}
-          />
+          <section className="dashboard-details-stack" aria-label="宠物详情和管理">
+            <PetDetailPanel
+              pet={selectedPet}
+              records={selectedPetRecords}
+              summary={selectedPetSummary?.summary ?? null}
+            />
+
+            <section className="dashboard-control-row" aria-label="宠物操作">
+              <StateMessage
+                action={
+                  <div className="dashboard-control-row__actions">
+                    <Button onClick={openCreatePetDialog} tone="primary">
+                      添加宠物
+                    </Button>
+                    <Button onClick={openEditPetDialog} tone="secondary">
+                      编辑当前宠物
+                    </Button>
+                  </div>
+                }
+                description={
+                  selectedPet == null
+                    ? "低频操作放在这里，先完成记录，再回来补充宠物资料。"
+                    : `低频操作放在这里，需要时再更新 ${selectedPet.name} 的头像和名称。`
+                }
+                title="管理宠物资料"
+              />
+            </section>
+          </section>
         </>
       ) : null}
 
