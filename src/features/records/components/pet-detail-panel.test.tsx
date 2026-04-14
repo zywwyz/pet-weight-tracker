@@ -130,6 +130,37 @@ describe("PetDetailPanel", () => {
     expect(within(detailPanel).getByText("Morning check")).toBeInTheDocument();
   });
 
+  it("renders a decrease summary without a leading plus sign", () => {
+    render(
+      <DashboardPage
+        pets={fixturePets}
+        records={[
+          {
+            id: "record-older",
+            petId: "pet-alpha",
+            recordedOn: "2026-03-01",
+            weight: 4.3,
+            note: "Earlier weigh-in",
+            createdAt: "2026-03-01T10:00:00.000Z",
+          },
+          {
+            id: "record-newer",
+            petId: "pet-alpha",
+            recordedOn: "2026-03-03",
+            weight: 4.1,
+            note: "Latest weigh-in",
+            createdAt: "2026-03-03T10:00:00.000Z",
+          },
+        ]}
+      />,
+    );
+
+    const detailPanel = screen.getByRole("region", { name: "当前宠物详情" });
+
+    expect(within(detailPanel).getByText("比上次减少 0.2 kg")).toBeInTheDocument();
+    expect(within(detailPanel).queryByText("比上次减少 +0.2 kg")).not.toBeInTheDocument();
+  });
+
   it("keeps multiple local records from the same day visible in the selected pet history", async () => {
     const user = userEvent.setup();
 

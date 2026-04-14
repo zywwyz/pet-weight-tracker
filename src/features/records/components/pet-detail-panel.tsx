@@ -1,6 +1,6 @@
 import { Card } from "../../../components/ui/card";
 import type { PetWeightSummary } from "../../../lib/chart";
-import { formatWeight, formatWeightDelta } from "../../../lib/utils";
+import { formatWeight } from "../../../lib/utils";
 import type { Pet, WeightRecord } from "../../../types";
 import { PetTrendChart } from "./pet-trend-chart";
 import { RecordHistory } from "./record-history";
@@ -24,9 +24,11 @@ function getSummaryText(summary: PetWeightSummary | null) {
     return "和上次相比没有变化";
   }
 
+  const absoluteDeltaText = `${Math.abs(summary.deltaFromPrevious).toFixed(1)} kg`;
+
   return summary.deltaFromPrevious > 0
-    ? `比上次增加 ${formatWeightDelta(summary.deltaFromPrevious).replace("+", "")}`
-    : `比上次减少 ${formatWeightDelta(Math.abs(summary.deltaFromPrevious))}`;
+    ? `比上次增加 ${absoluteDeltaText}`
+    : `比上次减少 ${absoluteDeltaText}`;
 }
 
 export function PetDetailPanel({ pet, records, summary }: PetDetailPanelProps) {
