@@ -32,7 +32,7 @@ export function OverallTrendChart({ pets, rows }: OverallTrendChartProps) {
           <p className="overall-trend-chart__eyebrow">总览</p>
           <h2 className="overall-trend-chart__title">全部宠物体重变化</h2>
           <p className="overall-trend-chart__description">
-            在一张图里查看家里所有宠物最近的体重变化。
+            在一张图里快速看清家里所有宠物最近的体重变化。
           </p>
         </div>
         <ul aria-label="总览图图例" className="overall-trend-chart__legend-list">

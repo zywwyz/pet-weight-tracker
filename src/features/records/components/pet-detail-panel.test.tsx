@@ -283,7 +283,7 @@ describe("PetDetailPanel", () => {
 
     const historyItems = within(historyCard).getAllByRole("listitem");
 
-    expect(within(detailPanel).getByText("当前：4.8 kg")).toBeInTheDocument();
+    expect(within(detailPanel).getByText("4.8 kg")).toBeInTheDocument();
     expect(historyItems[0]).toHaveTextContent("Local evening entry");
     expect(historyItems[1]).toHaveTextContent("Persisted midday entry");
   });

@@ -132,7 +132,7 @@ describe("PetFormDialog", () => {
     const dialog = screen.getByRole("dialog");
     const title = screen.getByRole("heading", { name: "添加宠物" });
     const description = screen.getByText(
-      "添加一只新的宠物，之后就可以开始记录体重。",
+      "先添加宠物，之后就可以开始记录体重。",
     );
 
     expect(dialog).toHaveAttribute("aria-labelledby", title.id);

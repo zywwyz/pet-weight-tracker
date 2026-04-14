@@ -13,14 +13,20 @@ type PetDetailPanelProps = {
 
 function getSummaryText(summary: PetWeightSummary | null) {
   if (summary?.latestWeight == null) {
-    return "这只宠物还没有称重记录。";
+    return "还没有称重记录";
   }
 
   if (summary.deltaFromPrevious == null) {
     return "已记录首次称重";
   }
 
-  return `与上次相比${formatWeightDelta(summary.deltaFromPrevious)}`;
+  if (summary.deltaFromPrevious === 0) {
+    return "和上次相比没有变化";
+  }
+
+  return summary.deltaFromPrevious > 0
+    ? `比上次增加 ${formatWeightDelta(summary.deltaFromPrevious).replace("+", "")}`
+    : `比上次减少 ${formatWeightDelta(Math.abs(summary.deltaFromPrevious))}`;
 }
 
 export function PetDetailPanel({ pet, records, summary }: PetDetailPanelProps) {
@@ -54,13 +60,11 @@ export function PetDetailPanel({ pet, records, summary }: PetDetailPanelProps) {
             <div>
               <dt>最新体重</dt>
               <dd>
-                {summary?.latestWeight == null
-                  ? "还没有记录"
-                  : `当前：${formatWeight(summary.latestWeight)}`}
+                {summary?.latestWeight == null ? "还没有记录" : formatWeight(summary.latestWeight)}
               </dd>
             </div>
             <div>
-              <dt>最近记录</dt>
+              <dt>最近称重</dt>
               <dd>{summary?.latestRecordedOn ?? "还没有记录"}</dd>
             </div>
             <div>

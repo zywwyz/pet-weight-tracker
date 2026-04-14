@@ -63,8 +63,8 @@ export function PetFormDialog({
     <Dialog
       description={
         isEditing
-          ? "更新宠物资料，包括名字和头像。"
-          : "添加一只新的宠物，之后就可以开始记录体重。"
+          ? "更新这只宠物的名字和头像。"
+          : "先添加宠物，之后就可以开始记录体重。"
       }
       footerClassName="pet-form-dialog__footer"
       footer={
@@ -134,13 +134,13 @@ export function PetFormDialog({
         <label className="pet-form-dialog__field">
           <span className="pet-form-dialog__label">备注</span>
           <Textarea
-            placeholder="可选，记录品种、喂养习惯或提醒事项。"
+            placeholder="可选，写点品种、习惯或提醒信息。"
             {...register("notes")}
           />
         </label>
 
         <p className="pet-form-dialog__note">
-          保存后会同步到共享看板，家人打开同一个链接就能看到。
+          保存后会同步到共享看板，家人打开同一个链接就能看到最新内容。
         </p>
         {submitError ? (
           <p className="pet-form-dialog__error" role="alert">

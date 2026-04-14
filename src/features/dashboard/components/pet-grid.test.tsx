@@ -22,6 +22,7 @@ describe("PetGrid", () => {
     expect(screen.getByRole("heading", { name: "Mochi" })).toBeInTheDocument();
     expect(screen.getByText("4.3 kg")).toBeInTheDocument();
     expect(screen.getByText("最近记录于 2026-03-03")).toBeInTheDocument();
+    expect(screen.getByText("比上次增加 0.2 kg")).toBeInTheDocument();
 
     expect(screen.getByRole("heading", { name: "Pumpkin" })).toBeInTheDocument();
     expect(screen.getByText("6.8 kg")).toBeInTheDocument();

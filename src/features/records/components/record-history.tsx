@@ -31,7 +31,7 @@ export function RecordHistory({ records }: RecordHistoryProps) {
       </div>
 
       {sortedRecords.length === 0 ? (
-        <p className="record-history__empty">这只宠物还没有称重记录。</p>
+        <p className="record-history__empty">还没有称重记录。</p>
       ) : (
         <ol className="record-history__list">
           {sortedRecords.map((record) => (
@@ -42,7 +42,7 @@ export function RecordHistory({ records }: RecordHistoryProps) {
                   体重：{formatWeight(record.weight)}
                 </span>
                 <span className="record-history__note">
-                  {record.note.trim() || "没有备注。"}
+                  {record.note.trim() || "这次没有备注"}
                 </span>
               </article>
             </li>

@@ -25,7 +25,7 @@ function formatDelta(delta: number | null) {
 
   const direction = delta > 0 ? "比上次增加" : "比上次减少";
 
-  return `${Math.abs(delta).toFixed(1)} kg，${direction}`;
+  return `${direction} ${Math.abs(delta).toFixed(1)} kg`;
 }
 
 export function PetCard({ pet, summary, isSelected = false, onSelect }: PetCardProps) {

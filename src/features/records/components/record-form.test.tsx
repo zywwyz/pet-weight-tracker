@@ -169,7 +169,7 @@ describe("RecordForm", () => {
     await user.type(within(form).getByLabelText("备注"), "Evening check");
     await user.click(within(form).getByRole("button", { name: "保存记录" }));
 
-    expect(await screen.findByText("4.6 kg")).toBeInTheDocument();
+    expect((await screen.findAllByText("4.6 kg")).length).toBeGreaterThan(0);
     expect(screen.getByText("最近记录于 2026-03-04")).toBeInTheDocument();
     expect(within(form).getByLabelText("体重（kg）")).toHaveValue(null);
     expect(within(form).getByLabelText("备注")).toHaveValue("");
@@ -191,7 +191,7 @@ describe("RecordForm", () => {
     await user.type(within(form).getByLabelText("体重（kg）"), "4.6");
     await user.click(within(form).getByRole("button", { name: "保存记录" }));
 
-    expect(await screen.findByText("4.6 kg")).toBeInTheDocument();
+    expect((await screen.findAllByText("4.6 kg")).length).toBeGreaterThan(0);
 
     rerender(
       <DashboardPage
@@ -210,7 +210,7 @@ describe("RecordForm", () => {
       />,
     );
 
-    expect(await screen.findByText("4.7 kg")).toBeInTheDocument();
+    expect((await screen.findAllByText("4.7 kg")).length).toBeGreaterThan(0);
     expect(screen.queryByText("4.6 kg")).not.toBeInTheDocument();
   });
 });

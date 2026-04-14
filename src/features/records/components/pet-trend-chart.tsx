@@ -49,12 +49,12 @@ export function PetTrendChart({ petName, records }: PetTrendChartProps) {
         <p className="pet-trend-chart__eyebrow">趋势</p>
         <h3 className="pet-trend-chart__title">{petName} 的趋势</h3>
         <p className="pet-trend-chart__description">
-          每一天只保留当天最后一次称重，方便看整体变化。
+          每天只保留最后一次称重，更方便看整体变化。
         </p>
       </div>
 
       {trendRows.length === 0 ? (
-        <p className="pet-trend-chart__empty">这只宠物还没有称重记录。</p>
+        <p className="pet-trend-chart__empty">还没有称重记录。</p>
       ) : (
         <>
           <div aria-label={`${petName} 的趋势图`} className="pet-trend-chart__canvas">

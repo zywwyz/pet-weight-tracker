@@ -14,12 +14,12 @@ export function EmptyState({
     <StateMessage
       title={
         isPetDialogOpen
-          ? "宠物表单已打开"
+          ? "先把宠物资料填好"
           : "先添加第一只宠物吧"
       }
       description={
         isPetDialogOpen
-          ? "填写宠物信息后，就可以开始记录体重和查看变化趋势。"
+          ? "填好名字和头像后，就可以开始记录体重、查看变化趋势。"
           : "添加宠物后，这里会显示最近体重、变化趋势和历史记录。"
       }
       action={
