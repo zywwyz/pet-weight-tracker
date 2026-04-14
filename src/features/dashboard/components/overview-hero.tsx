@@ -17,9 +17,6 @@ export function OverviewHero({
         <div>
           <p className="overview-hero__eyebrow">家庭宠物看板</p>
           <h1 className="overview-hero__title">家庭宠物体重记录</h1>
-          <p className="overview-hero__description">
-            先看最近变化，再立刻记录今天的体重，把高频操作留在首屏里。
-          </p>
         </div>
       </div>
       <dl className="overview-hero__stats">
