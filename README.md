@@ -52,7 +52,7 @@ npm run dev
 
 需要准备 1 个 Supabase 项目，并完成以下配置：
 
-- 执行 [supabase/schema.sql](/Users/bytedance/Documents/codex_projects/personal_tools/supabase/schema.sql)
+- 执行 [supabase/schema.sql](supabase/schema.sql)
 - 创建公开可访问的 `pet-avatars` bucket
 - 允许匿名用户对 `pets`、`weight_records` 和 `pet-avatars` 公开读写
 
@@ -119,8 +119,8 @@ npm run dev
 
 ## 本地测试顺序
 
-1. 在 Supabase 控制台执行 [supabase/schema.sql](/Users/bytedance/Documents/codex_projects/personal_tools/supabase/schema.sql)
-2. 把 [`.env.local`](/Users/bytedance/Documents/codex_projects/personal_tools/.env.local) 填成真实值
+1. 在 Supabase 控制台执行 [supabase/schema.sql](supabase/schema.sql)
+2. 把 [`.env.local`](.env.local) 填成真实值
 3. 运行：
 
 ```bash
